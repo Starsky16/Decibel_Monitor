@@ -259,8 +259,14 @@
                 </fa:SettingsExpanderItem>
             </fa:SettingsExpander>
 
-            <TextBlock FontSize="12" Classes="muted" IsVisible="{Binding !KeyboardCaptureAvailable}"
-                       Text="未检测到“键盘捕捉”插件，热键确认判定源不可用。安装并启用该插件后重启 ClassIsland 即可使用。"
+            <TextBlock x:Name="TextHotkeyHookWarning" FontSize="12" Classes="muted"
+                       IsVisible="{Binding !KeyboardCaptureAvailable}"
+                       Text="“键盘捕捉”插件不可用：热键确认不会生效（状态点长期红色、不提醒）。安装启用后重启宿主，或关闭此判定源。"
+                       TextWrapping="Wrap"/>
+
+            <TextBlock x:Name="TextHotkeyKeyEmptyWarning" FontSize="12" Classes="muted"
+                       IsVisible="{Binding ShowHotkeyKeyEmptyWarning}"
+                       Text="确认热键为空：筛选窗口永远不会开启，请重新选择。"
                        TextWrapping="Wrap"/>
 
             <TextBlock FontSize="12" Classes="muted"
