@@ -56,7 +56,7 @@ pwsh -ep bypass ./tools/publish.ps1
 - 时段闸门（对两个判定源生效）：`SuppressAlertDuringBreak` (bool，默认 true)、`ClassStartProtectionMinutes` (int，默认 3，运行时夹取到 0..10，0 表示关闭该保护)。
 - 临时静默 / 临时开启：「静默本节课」取不到本节课剩余时间时的兜底时长 `SilenceFallbackMinutes` (int，默认 45，运行时夹取到 1..1440)、“静默一个午”的时长 `NoonSilenceMinutes` (int，默认 60，同样夹取)。覆盖状态本身不写进设置（不持久化）。
 - 判定源①（自动提醒）：`AutoSourceEnabled` (bool)、`AutoSourceThreshold` (double，默认 120)、`AutoSourceCooldownSeconds` (int，默认 600)、`AutoSourceSustainSeconds` (int，默认 0，运行时夹取到 0..60，0 表示不做持续性要求)。
-- 判定源②（热键确认）：`HotkeySourceEnabled` (bool)、`HotkeySourceThreshold` (double，默认 120)、`HotkeySourceCooldownSeconds` (int，默认 600)、`HotkeySourceSustainSeconds` (int，默认 0，夹取同判定源①)、`HotkeyWindowSeconds` (int，默认 10)、`HotkeyKey` (string，默认 `F5`) 与 `HotkeyCtrl` / `HotkeyAlt` / `HotkeyShift` / `HotkeyMeta` (bool)、应急强制提醒 `ForceAlertEnabled` (bool，默认 false) 与 `ForceAlertPressCount` (int，默认 2，运行时夹取到 2..10)。
+- 判定源②（热键确认）：`HotkeySourceEnabled` (bool)、`HotkeySourceThreshold` (double，默认 120)、`HotkeySourceCooldownSeconds` (int，默认 600)、`HotkeySourceSustainSeconds` (int，默认 0，夹取同判定源①)、`HotkeyWindowSeconds` (int，默认 10)、`HotkeyFallWindowSeconds` (int，默认 5，运行时夹取到 0..15；0 表示关闭回落判定，行为与引入前一致)、`HotkeyKey` (string，默认 `F5`) 与 `HotkeyCtrl` / `HotkeyAlt` / `HotkeyShift` / `HotkeyMeta` (bool)、应急强制提醒 `ForceAlertEnabled` (bool，默认 false) 与 `ForceAlertPressCount` (int，默认 2，运行时夹取到 2..10)。
 
 ## 显示值与判定值不一致（有意保留的口径差异）
 
