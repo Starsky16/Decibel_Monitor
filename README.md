@@ -1,10 +1,12 @@
 # Decibel_Monitor
 
+> **本项目已归档**：本仓库现为只读状态，不再维护，不接受 issue 与 PR，也不会再发布新版本。功能已收敛，最终版本为 **0.3.0.0**，可从 [Releases](https://github.com/Starsky16/Decibel_Monitor/releases) 下载 `.cipx` 安装。插件本身仍可正常使用，只是不再有后续更新。
+
 一个用于 ClassIsland 的分贝监测插件：在主界面实时显示麦克风分贝值，吵闹时自动弹出提醒，还能按课表时段自动静默，或一键临时静默 / 临时开启。
 
 > **AI 辅助说明**：本项目使用 AI 辅助生成，大部分代码由 AI 编写，作者负责审查其行为并保证功能与测试正常。
 >
-> **关于本仓库**：本仓库是 [Yeson38/Decibel_Monitor](https://github.com/Yeson38/Decibel_Monitor) 的 fork。原项目及主要开发者是 [Yeson38](https://github.com/Yeson38)，本 fork 由 [Starsky16](https://github.com/Starsky16) 独立维护（保留原作者署名）。上游自 2026-02 起停止维护，曾提交的 PR [#6](https://github.com/Yeson38/Decibel_Monitor/pull/6)~[#13](https://github.com/Yeson38/Decibel_Monitor/pull/13) 均未合并，本 fork **独立演进，后续改动不再向上游提 PR**（相比上游的全部改动见下方[「相对上游的改动」](#相对上游的改动)）。安装请从本仓库的 [Releases](https://github.com/Starsky16/Decibel_Monitor/releases) 下载 `.cipx`。
+> **关于本仓库**：本仓库是 [Yeson38/Decibel_Monitor](https://github.com/Yeson38/Decibel_Monitor) 的 fork。原项目及主要开发者是 [Yeson38](https://github.com/Yeson38)，本 fork 由 [Starsky16](https://github.com/Starsky16) 独立维护（保留原作者署名）。上游自 2026-02 起停止维护，曾提交的 PR [#6](https://github.com/Yeson38/Decibel_Monitor/pull/6)~[#13](https://github.com/Yeson38/Decibel_Monitor/pull/13) 均未合并，本 fork **独立演进、未再向上游提 PR**（相比上游的全部改动见下方[「相对上游的改动」](#相对上游的改动)）。本仓库已随 0.3.0.0 发布归档，此后不再有改动。
 
 ## 主要功能
 
