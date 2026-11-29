@@ -70,6 +70,24 @@ public sealed class DecibelNotificationProvider : NotificationProviderBase<Decib
     }
 
     /// <summary>
+    /// 发出一次带来源前缀的"超过分贝阈值"提醒：正文为「前缀 + 提醒正文」，
+    /// 前缀由 <see cref="AlertSourceNotifyText.PrefixFor"/> 从判定源的 <paramref name="sourceId"/> 映射。
+    /// 来源无法识别时等价于 <see cref="Notify(string?)"/>（不带前缀）。
+    /// </summary>
+    /// <param name="sourceId">判定源标识（如 <see cref="AutoThresholdDecisionSource.SourceId"/>）。</param>
+    public void NotifyLabeled(string? sourceId)
+    {
+        var prefix = AlertSourceNotifyText.PrefixFor(sourceId);
+        if (prefix is null)
+        {
+            Notify();
+            return;
+        }
+
+        Notify(prefix + Settings.AlertText);
+    }
+
+    /// <summary>
     /// 发送"超过分贝阈值"提醒。
     /// </summary>
     /// <param name="text">提醒正文。</param>

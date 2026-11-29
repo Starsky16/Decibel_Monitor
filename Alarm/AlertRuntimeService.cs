@@ -138,7 +138,8 @@ public sealed class AlertRuntimeService : IHostedService, IDisposable
     /// </summary>
     private void OnNotifyRequested(string sourceId)
     {
-        DecibelNotificationProvider.Instance?.Notify();
+        // 正文带上来源前缀，便于用户区分是自动提醒还是热键确认触发（仲裁语义不受影响）。
+        DecibelNotificationProvider.Instance?.NotifyLabeled(sourceId);
     }
 
     /// <summary>
@@ -396,6 +397,7 @@ public sealed class AlertRuntimeService : IHostedService, IDisposable
         _hotkeySource.Threshold = settings.HotkeySourceThreshold;
         _hotkeySource.Cooldown = TimeSpan.FromSeconds(Math.Max(MinCooldownSeconds, settings.HotkeySourceCooldownSeconds));
         _hotkeySource.WindowTimeout = TimeSpan.FromSeconds(Math.Clamp(settings.HotkeyWindowSeconds, 1, 600));
+        _hotkeySource.FallWindow = TimeSpan.FromSeconds(Math.Clamp(settings.HotkeyFallWindowSeconds, 0, 15));
         _hotkeySource.Hotkey = new HotkeyDefinition(settings.HotkeyKey ?? string.Empty, ComposeModifiers(settings));
         _hotkeySource.ForceAlertEnabled = settings.ForceAlertEnabled;
         _hotkeySource.ForceAlertPressCount = Math.Clamp(settings.ForceAlertPressCount, 2, 10);

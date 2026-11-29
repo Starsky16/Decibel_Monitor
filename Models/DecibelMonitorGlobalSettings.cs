@@ -125,6 +125,12 @@ public partial class DecibelMonitorGlobalSettings : ObservableObject
     /// <summary>"热键确认"判定源筛选窗口的开启时长（秒），默认 10 秒。</summary>
     [ObservableProperty] private int _hotkeyWindowSeconds = 10;
 
+    /// <summary>
+    /// 回落窗口（秒）：筛选窗口开启期间平均分贝连续低于阈值超过该时长即提前关窗、
+    /// 不写冷却。默认 5 秒，0 表示关闭回落判定（行为与引入前一致）。
+    /// </summary>
+    [ObservableProperty] private int _hotkeyFallWindowSeconds = 5;
+
     /// <summary>筛选窗口内要求命中的键名（与 KeyboardCapture 的键名一致，如 F5、Space、A）。</summary>
     [ObservableProperty] private string _hotkeyKey = "F5";
 

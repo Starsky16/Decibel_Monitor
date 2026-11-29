@@ -615,3 +615,126 @@ public class HotkeyConfirmDecisionSourceTests
         Assert.Equal(Now.AddSeconds(1).AddMinutes(5), source.NextAlertTimeUtc);
     }
 }
+
+/// <summary>
+/// 回落窗口（<see cref="HotkeyConfirmDecisionSource.FallWindow"/>）：窗口开启期间噪声自行停止时
+/// 提前关窗且不写冷却，避免"噪声早就没了还空转满整个窗口、再白吃一次冷却"。
+/// </summary>
+public class HotkeyFallWindowTests
+{
+    private const double Threshold = 100.0;
+    private const string KeyName = "F5";
+
+    private static readonly DateTime Start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    private static readonly TimeSpan Window = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(250);
+
+    private static AlertContext Context(double averageDb) => new(averageDb, averageDb);
+
+    /// <summary>按真实采样节拍推进到 target 时刻，逐拍喂入给定分贝值。</summary>
+    private static AlertDecision Advance(
+        HotkeyConfirmDecisionSource source, DateTime from, DateTime target, double db)
+    {
+        var last = default(AlertDecision);
+        for (var t = from + Tick; t <= target; t += Tick)
+        {
+            last = source.Decide(Context(db), t);
+        }
+
+        return last;
+    }
+
+    private static HotkeyConfirmDecisionSource CreateSource(TimeSpan fallWindow, TimeSpan? cooldown = null)
+        => new(Threshold, new HotkeyDefinition(KeyName, HotkeyModifiers.None), Window, cooldown ?? Cooldown)
+        {
+            IsEnabled = true,
+            FallWindow = fallWindow,
+        };
+
+    [Fact]
+    public void FallWindow_Should_CloseWindow_WhenQuietLongerThanFallWindow()
+    {
+        var source = CreateSource(TimeSpan.FromSeconds(5));
+        var opened = Advance(source, Start, Start + Tick, 150.0);
+        Assert.True(source.IsWindowOpen);
+
+        // 静默 6 秒 > 回落窗口 5 秒：应提前关窗
+        Advance(source, Start + Tick, Start + TimeSpan.FromSeconds(6), 10.0);
+
+        Assert.False(source.IsWindowOpen);
+    }
+
+    [Fact]
+    public void FallWindow_Should_KeepWindowOpen_WhenQuietShorterThanFallWindow()
+    {
+        var source = CreateSource(TimeSpan.FromSeconds(5));
+        Advance(source, Start, Start + Tick, 150.0);
+        Assert.True(source.IsWindowOpen);
+
+        // 静默 2 秒 ≤ 回落窗口：窗口应仍然开着（容忍短暂回落）
+        Advance(source, Start + Tick, Start + TimeSpan.FromSeconds(2), 10.0);
+
+        Assert.True(source.IsWindowOpen);
+    }
+
+    [Fact]
+    public void FallWindow_Should_NotWriteCooldown_WhenClosedByFall()
+    {
+        var source = CreateSource(TimeSpan.FromSeconds(5));
+        Advance(source, Start, Start + Tick, 150.0);
+
+        // 静默超过回落窗口 → 提前关窗且不写冷却
+        var quietEnd = Start + TimeSpan.FromSeconds(6);
+        Advance(source, Start + Tick, quietEnd, 10.0);
+        Assert.False(source.IsWindowOpen);
+
+        // 立刻再次超阈：若写过冷却就不会开窗；此处应当能重新开窗
+        source.Decide(Context(150.0), quietEnd + Tick);
+        Assert.True(source.IsWindowOpen);
+    }
+
+    [Fact]
+    public void FallWindow_Should_BehaveLikeBefore_WhenDisabled()
+    {
+        var source = CreateSource(TimeSpan.Zero);
+        Advance(source, Start, Start + Tick, 150.0);
+
+        // 回落窗口关闭时，静默不关窗，仍由超时路径负责
+        Advance(source, Start + Tick, Start + TimeSpan.FromSeconds(6), 10.0);
+        Assert.True(source.IsWindowOpen);
+
+        // 超过窗口超时（10 秒）后才关窗并写冷却
+        Advance(source, Start + TimeSpan.FromSeconds(6), Start + TimeSpan.FromSeconds(11), 10.0);
+        Assert.False(source.IsWindowOpen);
+
+        // 已写冷却：立刻再超阈不应开窗
+        source.Decide(Context(150.0), Start + TimeSpan.FromSeconds(11) + Tick);
+        Assert.False(source.IsWindowOpen);
+    }
+
+    [Fact]
+    public void FallWindow_Should_NotKeepStaleTimer_WhenWindowCancelledThenReopened()
+    {
+        var source = CreateSource(TimeSpan.FromSeconds(5));
+        Advance(source, Start, Start + Tick, 150.0);
+
+        // 静默 3 秒（未达回落窗口）
+        var quiet = Start + TimeSpan.FromSeconds(4);
+        Advance(source, Start + Tick, quiet, 10.0);
+
+        // 闸门作废窗口
+        source.CancelWindow();
+        Assert.False(source.IsWindowOpen);
+
+        // 重新开窗后，先前的回落计时不得残留：再静默 3 秒（累计 6 秒）也不该立刻关窗
+        source.Decide(Context(10.0), quiet + Tick);
+        Assert.False(source.IsWindowOpen);
+
+        source.Decide(Context(150.0), quiet + Tick + Tick);
+        Assert.True(source.IsWindowOpen);
+
+        Advance(source, quiet + Tick + Tick, quiet + Tick + Tick + TimeSpan.FromSeconds(3), 10.0);
+        Assert.True(source.IsWindowOpen);
+    }
+}

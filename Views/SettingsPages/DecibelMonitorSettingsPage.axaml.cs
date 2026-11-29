@@ -53,6 +53,35 @@ public partial class DecibelMonitorSettingsPage : SettingsPageBase
     public bool KeyboardCaptureAvailable { get; }
 
     /// <summary>
+    /// 是否显示「确认热键为空」警告：热键源已启用但键名空白时，筛选窗口永远不会开启。
+    /// </summary>
+    public bool ShowHotkeyKeyEmptyWarning =>
+        GlobalSettings.HotkeySourceEnabled && string.IsNullOrWhiteSpace(GlobalSettings.HotkeyKey);
+
+    /// <summary>
+    /// 刷新两条热键相关警告的显隐。
+    /// </summary>
+    /// <remarks>
+    /// <see cref="SettingsPageBase"/> 派生自 <c>AvaloniaObject</c>，没有可用于计算属性重新求值的
+    /// 普通属性通知入口（<c>OnPropertyChanged</c> 只接受 <c>AvaloniaPropertyChangedEventArgs</c>），
+    /// 因此这里直接控制控件的 <c>IsVisible</c>，效果等价且不依赖绑定通知链。
+    /// </remarks>
+    private void RefreshHotkeyWarnings()
+    {
+        if (TextHotkeyKeyEmptyWarning is not null)
+        {
+            TextHotkeyKeyEmptyWarning.IsVisible = ShowHotkeyKeyEmptyWarning;
+        }
+
+        // 钩子不可用警告另受 KeyboardCaptureAvailable 约束，XAML 绑定的基础可见性保持不变，
+        // 此处仅叠加「热键源已启用」这一条件，避免未启用时也无谓提示。
+        if (TextHotkeyHookWarning is not null && !KeyboardCaptureAvailable)
+        {
+            TextHotkeyHookWarning.IsVisible = GlobalSettings.HotkeySourceEnabled;
+        }
+    }
+
+    /// <summary>
     /// 确认热键的候选键名（供设置页下拉选择）。
     /// </summary>
     /// <remarks>
@@ -110,11 +139,22 @@ public partial class DecibelMonitorSettingsPage : SettingsPageBase
         _coordinator = coordinator;
         KeyboardCaptureAvailable = IAppHost.TryGetService<IKeyboardCaptureService>() is not null;
 
+        // 热键源启用状态或键名变化时刷新警告显隐（无定时器，纯属性通知）。
+        GlobalSettings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(DecibelMonitorGlobalSettings.HotkeySourceEnabled)
+                or nameof(DecibelMonitorGlobalSettings.HotkeyKey))
+            {
+                RefreshHotkeyWarnings();
+            }
+        };
+
         DataContext = this;
         BuildHotkeyKeyOptions();
         RebuildPriorityItems();
         RefreshDefaultDeviceText();
         RefreshMagnificationText();
+        RefreshHotkeyWarnings();
     }
 
     /// <summary>

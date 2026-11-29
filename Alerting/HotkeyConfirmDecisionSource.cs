@@ -36,6 +36,7 @@ public sealed class HotkeyConfirmDecisionSource : IAlertDecisionSource
     private int _forcePressCount;
     private DateTime _lastForcePressUtc = DateTime.MinValue;
     private bool _forceRequested;
+    private DateTime _fallSinceUtc = DateTime.MinValue;
     private readonly SustainedDurationTracker _sustainTracker = new();
 
     /// <param name="threshold">开启筛选窗口的分贝阈值（显示刻度 0..150）。</param>
@@ -74,6 +75,13 @@ public sealed class HotkeyConfirmDecisionSource : IAlertDecisionSource
 
     /// <summary>筛选窗口的开启时长。</summary>
     public TimeSpan WindowTimeout { get; set; }
+
+    /// <summary>
+    /// 回落窗口：窗口开启期间平均分贝<strong>连续低于阈值</strong>超过该时长即提前关窗，
+    /// 且<strong>不写冷却</strong>（噪声已自行结束，不应惩罚下一轮真正的新噪声）。
+    /// <see cref="TimeSpan.Zero"/>（默认）表示关闭回落判定，行为与引入前完全一致。
+    /// </summary>
+    public TimeSpan FallWindow { get; set; } = TimeSpan.Zero;
 
     /// <inheritdoc />
     public TimeSpan Cooldown { get; set; }
@@ -193,6 +201,7 @@ public sealed class HotkeyConfirmDecisionSource : IAlertDecisionSource
         IsWindowOpen = false;
         _confirmed = false;
         _windowOpenUntilUtc = DateTime.MinValue;
+        _fallSinceUtc = DateTime.MinValue;
     }
 
     /// <inheritdoc />
@@ -254,6 +263,29 @@ public sealed class HotkeyConfirmDecisionSource : IAlertDecisionSource
             return new AlertDecision(true, isActive);
         }
 
+        // 回落窗口：窗口开着但噪声已自行停止超过设定时长 → 提前关窗且<strong>不写冷却</strong>。
+        // 必须在超时判定之前：否则噪声早就没了也要空转满整窗口，再白吃一次冷却，
+        // 惩罚到下一轮真正的新噪声。不大于回落窗口的短暂回落只是容忍，不动回落计时。
+        if (FallWindow > TimeSpan.Zero)
+        {
+            if (isActive)
+            {
+                _fallSinceUtc = DateTime.MinValue;
+            }
+            else if (_fallSinceUtc == DateTime.MinValue)
+            {
+                _fallSinceUtc = nowUtc;
+            }
+            else if (nowUtc - _fallSinceUtc > FallWindow)
+            {
+                IsWindowOpen = false;
+                _confirmed = false;
+                _windowOpenUntilUtc = DateTime.MinValue;
+                _fallSinceUtc = DateTime.MinValue;
+                return new AlertDecision(false, isActive);
+            }
+        }
+
         // 窗口已开但超时未确认 → 关窗并进入冷却。
         // 不按键同样算一次"已经给过一次机会"：若只关窗不写冷却，下一拍就会立即重新开窗，
         // 低阈值用法下三角会长期常亮，并永远看不到冷却态与正常态。
@@ -277,6 +309,7 @@ public sealed class HotkeyConfirmDecisionSource : IAlertDecisionSource
         IsTriggerActive = false;
         _confirmed = false;
         _windowOpenUntilUtc = DateTime.MinValue;
+        _fallSinceUtc = DateTime.MinValue;
         _nextAlertTimeUtc = DateTime.MinValue;
         _forceRequested = false;
         ResetForcePresses();
